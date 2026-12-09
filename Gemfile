@@ -16,6 +16,8 @@ group :development, :test do
   gem "rspec-match_fuzzy", "~> 0.2.0"
   gem "rubocop", "~> 1"
   gem "rubocop-performance"
+  gem "rubocop-rake"
+  gem "rubocop-rspec"
   gem "simplecov", "~> 0.15"
   gem "timecop", "~> 0.9"
 end
