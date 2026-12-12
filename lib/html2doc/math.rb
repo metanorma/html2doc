@@ -18,10 +18,10 @@ module Nokogiri
       # bare prefixes the MathML paths use get xmlns-qualified exactly
       # as Metanorma::Utils::ns did, then remapped to the m: prefix.
       def self.ns_ooxml(path)
-        path.gsub(%r{/([a-zA-Z])}, "/xmlns:\1")
-          .gsub(%r{::([a-zA-Z])}, "::xmlns:\1")
-          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]* ?=)}, "[xmlns:\1")
-          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]*[/\[\]])}, "[xmlns:\1")
+        path.gsub(%r{/([a-zA-Z])}, "/xmlns:\\1")
+          .gsub(%r{::([a-zA-Z])}, "::xmlns:\\1")
+          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]* ?=)}, "[xmlns:\\1")
+          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]*[/\[\]])}, "[xmlns:\\1")
           .gsub("xmlns:", "m:")
       end
     end
