@@ -3,7 +3,6 @@ require "plurimath"
 require "htmlentities"
 require "nokogiri"
 require "plane1converter"
-require "metanorma-utils"
 
 module Nokogiri
   module XML
@@ -11,8 +10,19 @@ module Nokogiri
       OOXML_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math".freeze
 
       def ooxml_xpath(path)
-        p = Metanorma::Utils::ns(path).gsub("xmlns:", "m:")
+        p = self.class.ns_ooxml(path)
         xpath(p, "m" => OOXML_NS)
+      end
+
+      # The default-namespace xpath qualifier, local to this gem: the
+      # bare prefixes the MathML paths use get xmlns-qualified exactly
+      # as Metanorma::Utils::ns did, then remapped to the m: prefix.
+      def self.ns_ooxml(path)
+        path.gsub(%r{/([a-zA-Z])}, "/xmlns:\1")
+          .gsub(%r{::([a-zA-Z])}, "::xmlns:\1")
+          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]* ?=)}, "[xmlns:\1")
+          .gsub(%r{\[([a-zA-Z][a-zA-Z0-9@/-]*[/\[\]])}, "[xmlns:\1")
+          .gsub("xmlns:", "m:")
       end
     end
   end
