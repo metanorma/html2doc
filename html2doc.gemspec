@@ -30,7 +30,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "htmlentities", "~> 4.3.4"
 
   spec.add_dependency "marcel"
-  spec.add_dependency "metanorma-utils", ">= 1.9.0"
   spec.add_dependency "nokogiri", "~> 1.19"
   spec.add_dependency "plane1converter", "~> 0.0.1"
   spec.add_dependency "plurimath", "~> 0.12.1"
