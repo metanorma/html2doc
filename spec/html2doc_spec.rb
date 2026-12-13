@@ -1087,3 +1087,21 @@ RSpec.describe Html2Doc do
     FileUtils.rm_rf %w[spec/test_files spec/test.doc spec/test.htm]
   end
 end
+
+require "tmpdir"
+require "fileutils"
+
+RSpec.describe "explicit work dir" do
+  # metanorma/metanorma#1541: an explicit :dir that does not exist yet made
+  # create_dir return clear_dir(dir) immediately, skipping mkdir_p and
+  # crashing Errno::ENOENT in the multi-format compile path.
+  it "creates an explicit dir that does not exist" do
+    dir = Dir.mktmpdir
+    target = File.join(dir, "word_convert", "files")
+    html2doc = Html2Doc.new(filename: "test", dir: target)
+    expect(File.directory?(target)).to be true
+    expect(Dir.children(target)).to eq []
+  ensure
+    FileUtils.rm_rf(dir)
+  end
+end
