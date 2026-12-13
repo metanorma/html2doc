@@ -43,8 +43,7 @@ class Html2Doc
   end
 
   def create_dir(filename, dir)
-    dir and return clear_dir(dir)
-    dir = "#{filename}_files"
+    dir or dir = "#{filename}_files"
     FileUtils.mkdir_p(dir)
     clear_dir(dir)
   end
