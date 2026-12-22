@@ -28,9 +28,9 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "base64", ">= 0.1.0"
   spec.add_dependency "htmlentities", "~> 4.3.4"
-
+  spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "marcel"
-  spec.add_dependency "nokogiri", "~> 1.19"
+  spec.add_dependency "moxml", "~> 0.6.55"
   spec.add_dependency "plane1converter", "~> 0.0.1"
   spec.add_dependency "plurimath", "~> 0.12.1"
   spec.add_dependency "thread_safe"

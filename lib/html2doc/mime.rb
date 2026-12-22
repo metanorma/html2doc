@@ -234,7 +234,7 @@ class Html2Doc
     ret.to_i
   end
 
-  # do not parse the header through Nokogiri, since it will contain
+  # do not parse the header through the XML parser, since it will contain
   # non-XML like <![if !supportFootnotes]>
   def header_image_cleanup(doc, dir, filename, localdir)
     doc.split(%r{(<img [^>]*>|<v:imagedata [^>]*>)}).each_slice(2).map do |a|

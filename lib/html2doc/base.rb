@@ -1,6 +1,6 @@
 require "uuidtools"
 require "htmlentities"
-require "nokogiri"
+require "moxml"
 require "fileutils"
 
 class Html2Doc
@@ -15,6 +15,13 @@ class Html2Doc
     @liststyles = hash[:liststyles]
     @stylesheet = read_stylesheet(hash[:stylesheet])
     @c = HTMLEntities.new
+  end
+
+  # All XML work goes through Moxml; leptris is the target engine.
+  # Parsing recovers from malformed markup (unclosed void elements and
+  # the like) the way the previous parser did.
+  def moxml
+    Moxml.new(:leptris).tap { |ctx| ctx.config.strict_parsing = false }
   end
 
   def process(result)
@@ -99,10 +106,9 @@ class Html2Doc
 
   def stylesheet(_filename, _header_filename, _cssname)
     stylesheet = "#{@stylesheet}\n#{@newliststyledefs}"
-    xml = Nokogiri::XML("<style/>")
-    xml.children.first << Nokogiri::XML::CDATA
-      .new(xml, "\n<!--\n#{stylesheet}\n-->\n")
-    xml.root.to_s
+    doc = moxml.parse("<style/>")
+    doc.root << doc.create_cdata("\n<!--\n#{stylesheet}\n-->\n")
+    doc.root.to_xml
   end
 
   def read_stylesheet(cssname)

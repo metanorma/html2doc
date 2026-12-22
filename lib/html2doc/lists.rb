@@ -1,6 +1,5 @@
 require "digest"
 require "htmlentities"
-require "nokogiri"
 
 class Html2Doc
   def style_list(elem, level, liststyle, listnumber)
@@ -82,15 +81,23 @@ class Html2Doc
     list.xpath("./li").empty? and return
     list2para_position(list)
     list.xpath("./li").each do |l|
+      style = attribute_value(l, "style")
+      klass = attribute_value(l, "class")
+      child = l.elements.first
+      child_style = child && attribute_value(child, "style")
       l.name = "p"
-      l["class"] ||= "MsoListParagraphCxSpMiddle"
-      l.first_element_child&.name == "p" or next
-      l["style"] ||= ""
-      l["style"] += l.first_element_child["style"]
-        &.sub(/mso-list[^;]+;/, "") || ""
-      l.first_element_child.replace(l.first_element_child.children)
+      l["class"] = klass || "MsoListParagraphCxSpMiddle"
+      child&.name == "p" or next
+      l["style"] = "#{style}#{child_style&.sub(/mso-list[^;]+;/, '')}"
+      child.replace(child.children)
     end
     list.replace(list.children)
+  end
+
+  # The element attribute cache can serve a stale value after the
+  # tree has been rewritten in place; read through the attribute list.
+  def attribute_value(element, name)
+    element.attributes.find { |a| a.name == name }&.value
   end
 
   def list2para_position(list)
