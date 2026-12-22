@@ -17,11 +17,11 @@ class Html2Doc
       .gsub(/<!\s*\[endif\]\s*-->/, "<!-- MSWORD-COMMENT-END -->")
     # Escape & to &amp; in href attributes before XML parsing to prevent stripping
     xml = escape_amp_in_hrefs(xml)
-    Nokogiri::XML.parse(xml)
+    moxml.parse(xml)
   end
 
   # Escape plain & to &amp; in href attributes
-  # This prevents Nokogiri from stripping invalid HTML entities during XML parsing
+  # This prevents the XML parser from stripping invalid HTML entities during parsing
   def escape_amp_in_hrefs(html)
     # Match href="..." and href='...' separately
     html.gsub(/(href\s*=\s*")([^"]*)"|(href\s*=\s*')([^']*)'/) do
@@ -37,14 +37,89 @@ class Html2Doc
     <!DOCTYPE html SYSTEM "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
   DOCTYPE
 
+  # HTML void elements: serialized with a short-form end tag; every
+  # other empty element is written as a start/end-tag pair.
+  VOID_ELEMENTS = %w(
+    area base basefont br col frame hr img input isindex link meta param
+  ).freeze
+
   def from_xhtml(xml)
-    result = xml.to_xml.sub(%{ xmlns="http://www.w3.org/1999/xhtml"}, "")
+    prepare_xhtml_serialization(xml)
+    result = xml.to_xml(indent: 0, expand_empty: false)
+      .sub(%{ xmlns="http://www.w3.org/1999/xhtml"}, "")
       .sub(DOCTYPE, "").gsub(%{ />}, "/>")
       .gsub(/<!-- MSWORD-COMMENT (.+?) -->/, "<!--[\\1]>")
       .gsub(/<!-- MSWORD-COMMENT-END -->/, "<![endif]-->")
       .gsub("\n--&gt;\n", "\n-->\n")
+    result = %(<?xml version="1.0"?>\n#{result}) unless result.start_with?("<?xml")
+    result = escape_non_ascii(result)
     # Unescape &amp; to & in href attributes for proper URL handling
     unescape_amp_in_hrefs(result)
+  end
+
+  # Serializer parity: empty non-void elements are paired, and anchors
+  # carrying @name are also given @id, matching the output shape of
+  # the previous serializer.
+  def prepare_xhtml_serialization(doc)
+    doc.traverse.each do |node|
+      next unless node.element?
+
+      mirror_anchor_id(node)
+      pair_empty_element(doc, node)
+    end
+  end
+
+  def mirror_anchor_id(node)
+    return unless node.name == "a" && node["name"] && !node["id"]
+
+    node["id"] = node["name"]
+  end
+
+  def pair_empty_element(doc, node)
+    return unless node.children.empty?
+    return if VOID_ELEMENTS.include?(node.name.downcase)
+
+    node.add_child(doc.create_text(""))
+  end
+
+  # The previous serializer escaped every non-ASCII character as a
+  # hexadecimal character reference outside comments, CDATA sections
+  # and processing instructions.
+  LITERAL_BOUNDARIES = {
+    "<![CDATA[" => "]]>", "<!--" => "-->", "<?" => "?>"
+  }.freeze
+
+  def escape_non_ascii(xml)
+    return xml if xml.ascii_only?
+
+    out = +""
+    pos = 0
+    while pos < xml.length
+      open_at, close_at = next_literal_region(xml, pos)
+      stop = open_at || xml.length
+      out << escape_non_ascii_chunk(xml[pos...stop])
+      break unless open_at
+
+      out << xml[open_at...close_at]
+      pos = close_at
+    end
+    out
+  end
+
+  def next_literal_region(xml, pos)
+    best = nil
+    LITERAL_BOUNDARIES.each do |opener, closer|
+      idx = xml.index(opener, pos)
+      next if idx.nil? || (best && idx >= best[0])
+
+      close = xml.index(closer, idx + opener.length) || xml.length
+      best = [idx, close + closer.length]
+    end
+    best
+  end
+
+  def escape_non_ascii_chunk(chunk)
+    chunk.gsub(/[^\x00-\x7f]/) { |c| format("&#x%X;", c.ord) }
   end
 
   # Unescape &amp; to & in href attributes only
