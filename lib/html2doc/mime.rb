@@ -2,7 +2,7 @@ require "digest"
 require "base64"
 require "marcel"
 require "fileutils"
-require "vectory"
+require "eikogram/svg"
 
 class Html2Doc
   def mime_preamble(boundary, filename, result)
@@ -144,13 +144,14 @@ class Html2Doc
   end
 
   def image_resize(img, local_filename, maxheight, maxwidth, image_count)
+    resizer = Eikogram::Svg::ImageResize.new
     img["width"], img["height"] =
       if landscape?(img)
-        Vectory.image_resize(img, local_filename, maxwidth,
-                             maxheight / image_count)
+        resizer.call(img, local_filename, maxwidth,
+                     maxheight / image_count)
       else
-        Vectory.image_resize(img, local_filename, maxheight,
-                             maxwidth / image_count)
+        resizer.call(img, local_filename, maxheight,
+                     maxwidth / image_count)
       end
   end
 

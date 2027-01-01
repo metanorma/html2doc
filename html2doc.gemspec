@@ -27,6 +27,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
   spec.add_dependency "base64", ">= 0.1.0"
+  spec.add_dependency "eikogram-svg", "~> 0.14"
   spec.add_dependency "htmlentities", "~> 4.3.4"
   spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "marcel"
@@ -35,5 +36,4 @@ Gem::Specification.new do |spec|
   spec.add_dependency "plurimath", "~> 0.12.1"
   spec.add_dependency "thread_safe"
   spec.add_dependency "uuidtools"
-  spec.add_dependency "vectory", "~> 0.10"
 end
