@@ -17,6 +17,11 @@ class Html2Doc
       .gsub(/<!\s*\[endif\]\s*-->/, "<!-- MSWORD-COMMENT-END -->")
     # Escape & to &amp; in href attributes before XML parsing to prevent stripping
     xml = escape_amp_in_hrefs(xml)
+    xml = self_close_void_elements(xml)
+    # Whitespace after the root is not document content; moxml 0.7's
+    # recover lane duplicates a trailing newline into <body> when the
+    # markup is malformed.
+    xml = xml.rstrip
     moxml.parse(xml)
   end
 
@@ -42,6 +47,43 @@ class Html2Doc
   VOID_ELEMENTS = %w(
     area base basefont br col frame hr img input isindex link meta param
   ).freeze
+
+  # XHTML void elements written in HTML short form (`<img ...>`) are
+  # self-closed before parsing when a closing tag follows: moxml 0.7's
+  # recover lane leaves them open and misnests the following closing
+  # tag. A trailing void element directly before `</body>`/`</html>`
+  # keeps its existing serialization.
+  VOID_TAG_RE = %r{<(#{VOID_ELEMENTS.join('|')})(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>}i
+
+  def self_close_void_elements(html)
+    return html unless /<(?:#{VOID_ELEMENTS.join('|')})\b/i.match?(html)
+
+    out = +""
+    pos = 0
+    while pos < html.length
+      open_at, close_at = next_literal_region(html, pos)
+      stop = open_at || html.length
+      out << self_close_void_tags(html[pos...stop])
+      break unless open_at
+
+      out << html[open_at...close_at]
+      pos = close_at
+    end
+    out
+  end
+
+  def self_close_void_tags(chunk)
+    chunk.gsub(VOID_TAG_RE) do |tag|
+      match_end = Regexp.last_match.end(0)
+      following = chunk[match_end..]
+      if tag.end_with?("/>") ||
+          !following.match?(/\A\s*<\/(?!(?:body|html)\b)/i)
+        tag
+      else
+        "#{tag[0...-1]}/>"
+      end
+    end
+  end
 
   def from_xhtml(xml)
     prepare_xhtml_serialization(xml)
