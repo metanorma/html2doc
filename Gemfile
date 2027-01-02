@@ -7,7 +7,7 @@ git_source(:github) { |repo| "https://github.com/#{repo}" }
 gemspec
 
 group :development, :test do
-  gem "canon", "~> 0.3"
+  gem "canon", "~> 0.4"
   gem "debug"
   gem "guard", "~> 2.14"
   gem "guard-rspec", "~> 4.7"

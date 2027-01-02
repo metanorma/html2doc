@@ -189,7 +189,21 @@ class Html2Doc
       .to_omml(split_on_linebreak: true))
     ooxml = unitalic(accent_tr(ooxml))
     ooxml = ooml_clean(uncenter(xml, ooxml))
-    xml.replace(ooxml)
+    replace_with_ooml(xml, ooxml)
+  end
+
+  # Parse the cleaned OOXML markup outside the <math> element's
+  # namespace scope: moxml 0.7 parses String replacements in the
+  # replaced node's in-scope namespaces, which stamps the MathML
+  # default namespace declaration onto the OOXML root.
+  def replace_with_ooml(xml, markup)
+    nodes = xml.context.parse_fragment(markup)
+    replacement = if nodes.size == 1
+                    nodes.first
+                  else
+                    Moxml::NodeSet.new(nodes.map(&:native), xml.context)
+                  end
+    xml.replace(replacement)
   end
 
   def accent_tr(xml)
